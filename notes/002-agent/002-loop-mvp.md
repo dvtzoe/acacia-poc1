@@ -1,4 +1,4 @@
-# Agent:
+# Agent: Loop MVP
 
 picked up this project after a long time so i might forgot smth
 

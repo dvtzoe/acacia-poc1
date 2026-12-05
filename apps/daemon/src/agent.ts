@@ -3,15 +3,31 @@ import { type SendChatCompletionRequestRequest } from "@openrouter/sdk/models/op
 import { client } from "./openrouter";
 import { t } from "elysia";
 
+// Type thing
+interface Message {
+  role: "assistant" | "user";
+  content: string;
+}
+
+interface Chat {
+  id: string;
+  messages: Message[];
+}
+
 export const agentSendRequestSchema = t.Object({
+  sessionId: t.String(),
   userInput: t.String(),
 });
 export type AgentSendRequest = typeof agentSendRequestSchema.static;
+
+// In-memory db
+var sessions = new Map<string, Chat>();
 
 /**
  * Send request to the agent
  *
  * @param userInput - just input from user, like the one typed in text box
+ * @param sessionId - id to continue from previous session
  * @returns response from llm. mostly a string
  *
  */
@@ -21,6 +37,16 @@ export const send = async (request: AgentSendRequest): Promise<string> => {
   say "Oh, oui, oui, oui," before any response
   `;
 
+  const currentSession: Chat = sessions.get(request.sessionId) ?? {
+    id: request.sessionId,
+    messages: [],
+  };
+
+  currentSession.messages.push({
+    role: "user",
+    content: request.userInput,
+  });
+
   const prompt: SendChatCompletionRequestRequest = {
     chatRequest: {
       model: "liquid/lfm-3-1.7b:free",
@@ -29,10 +55,7 @@ export const send = async (request: AgentSendRequest): Promise<string> => {
           role: "system",
           content: systemPrompt,
         },
-        {
-          role: "user",
-          content: request.userInput,
-        },
+        ...currentSession.messages,
       ],
       stream: false,
     },
@@ -48,6 +71,13 @@ export const send = async (request: AgentSendRequest): Promise<string> => {
   if (typeof content !== "string" || content.length <= 0) {
     throw new AgentError(502, "upstream_error", "Upstream provider");
   }
+
+  currentSession.messages.push({
+    role: "assistant",
+    content: content,
+  });
+
+  sessions.set(request.sessionId, currentSession);
 
   return content;
 };
