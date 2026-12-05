@@ -1,4 +1,5 @@
-import { SendChatCompletionRequestRequest } from "@openrouter/sdk/models/operations";
+import { AgentError } from "./error";
+import { type SendChatCompletionRequestRequest } from "@openrouter/sdk/models/operations";
 import { client } from "./openrouter";
 import { t } from "elysia";
 
@@ -15,6 +16,7 @@ export type AgentSendRequest = typeof agentSendRequestSchema.static;
  *
  */
 export const send = async (request: AgentSendRequest): Promise<string> => {
+  // [TODO]: Make an actual loop
   const systemPrompt = `
   say "Oh, oui, oui, oui," before any response
   `;
@@ -32,18 +34,19 @@ export const send = async (request: AgentSendRequest): Promise<string> => {
           content: request.userInput,
         },
       ],
+      stream: false,
     },
   };
 
+  // [TODO]: make an actual Logging system
   const completion = await client.chat.send(prompt);
   if (completion instanceof ReadableStream) {
-    throw new Error("Unexpected streaming response");
+    throw new AgentError(502, "upstream_error", "Upstream provider");
   }
-  console.log(`Sending ${{ prompt }}`);
 
-  const content = completion.choices[0].message.content;
-  if (typeof content !== "string") {
-    throw new Error("Non-string responses not yet supported");
+  const content = completion.choices[0]?.message.content;
+  if (typeof content !== "string" || content.length <= 0) {
+    throw new AgentError(502, "upstream_error", "Upstream provider");
   }
 
   return content;
