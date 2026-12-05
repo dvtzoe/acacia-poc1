@@ -1,25 +1,17 @@
 import { Elysia } from "elysia";
-import { client } from "./openrouter";
+import { send, agentSendRequestSchema } from "./agent";
 
 const app = new Elysia()
   .get("/", () => "Hello Elysia")
-  .post("/chat", async () => {
-    const completion = await client.chat.send({
-      chatRequest: {
-        model: "~deepseek/deepseek-flash-latest",
-        messages: [
-          {
-            role: "user",
-            content: "What's the capital of France?",
-          },
-        ],
-      },
-    });
-    if (completion instanceof ReadableStream) {
-      throw new Error("Unexpected streaming response");
-    }
-    return completion.choices[0].message.content;
-  })
+  .post(
+    "/chat",
+    async ({ body }) => {
+      return await send(body);
+    },
+    {
+      body: agentSendRequestSchema,
+    },
+  )
   .listen(3000);
 
 console.log(
