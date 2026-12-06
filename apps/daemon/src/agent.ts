@@ -1,14 +1,7 @@
-import { AgentError } from "./error";
-import { type SendChatCompletionRequestRequest } from "@openrouter/sdk/models/operations";
-import { client } from "./openrouter";
+import { generateText, chat, type Message } from "xsai";
 import { t } from "elysia";
 
 // Type thing
-interface Message {
-  role: "assistant" | "user";
-  content: string;
-}
-
 interface Chat {
   id: string;
   messages: Message[];
@@ -21,6 +14,7 @@ export const agentSendRequestSchema = t.Object({
 export type AgentSendRequest = typeof agentSendRequestSchema.static;
 
 // In-memory db
+// [TODO]: make actual db
 var sessions = new Map<string, Chat>();
 
 /**
@@ -33,6 +27,8 @@ var sessions = new Map<string, Chat>();
  */
 export const send = async (request: AgentSendRequest): Promise<string> => {
   // [TODO]: Make an actual loop
+
+  // [TODO]: make user customizable prompt
   const systemPrompt = `
   say "Oh, oui, oui, oui," before any response
   `;
@@ -41,36 +37,27 @@ export const send = async (request: AgentSendRequest): Promise<string> => {
     id: request.sessionId,
     messages: [],
   };
-
   currentSession.messages.push({
     role: "user",
     content: request.userInput,
   });
 
-  const prompt: SendChatCompletionRequestRequest = {
-    chatRequest: {
-      model: "liquid/lfm-3-1.7b:free",
-      messages: [
-        {
-          role: "system",
-          content: systemPrompt,
-        },
-        ...currentSession.messages,
-      ],
-      stream: false,
-    },
-  };
+  // [TODO]: user provided api key and base url
+  // [TODO]: selectable model
+  const model = chat({
+    apiKey: process.env.OPENROUTER_API_KEY,
+    baseURL: "https://openrouter.ai/api/v1/",
+    model: "liquid/lfm-3-1.7b:free",
+  });
 
   // [TODO]: make an actual Logging system
-  const completion = await client.chat.send(prompt);
-  if (completion instanceof ReadableStream) {
-    throw new AgentError(502, "upstream_error", "Upstream provider");
-  }
+  // const completion = await client.chat.send(prompt);
+  const completion = await generateText(model, {
+    input: currentSession.messages,
+    instructions: systemPrompt,
+  });
 
-  const content = completion.choices[0]?.message.content;
-  if (typeof content !== "string" || content.length <= 0) {
-    throw new AgentError(502, "upstream_error", "Upstream provider");
-  }
+  const content = completion.text;
 
   currentSession.messages.push({
     role: "assistant",

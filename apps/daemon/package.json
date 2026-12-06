@@ -9,8 +9,8 @@
     "dev": "bun run --watch src/index.ts"
   },
   "dependencies": {
-    "@openrouter/sdk": "^1.3.17",
-    "elysia": "latest"
+    "elysia": "latest",
+    "xsai": "^1.0.0-beta.10"
   },
   "devDependencies": {
     "@types/bun": "latest"
