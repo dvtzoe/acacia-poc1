@@ -10,4 +10,6 @@
   const CurrentPage = $derived(PAGES[router.page]);
 </script>
 
-<CurrentPage />
+<main class="flex min-h-screen">
+  <CurrentPage />
+</main>

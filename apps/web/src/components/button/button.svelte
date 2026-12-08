@@ -1,7 +1,7 @@
 <script lang="ts">
-  let { children, onclick, ...restProps } = $props();
+  let { children, ...restProps } = $props();
 </script>
 
-<button {onclick} {...restProps}>
+<button class="bg-purple-500 p-2" {...restProps}>
   {@render children?.()}
 </button>
