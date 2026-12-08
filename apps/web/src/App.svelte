@@ -1,1 +1,5 @@
-<h1 class="text-8xl">hi</h1>
+<script>
+  import Home from "./pages/home.svelte";
+</script>
+
+<Home></Home>
